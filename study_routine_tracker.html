@@ -1,0 +1,154 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.wrap { padding: 1rem 0; }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 8px; }
+.title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+.stat-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.stat-val { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+th { text-align: left; padding: 8px 10px; font-size: 12px; font-weight: 500; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+td { padding: 9px 10px; border-bottom: 0.5px solid var(--color-border-tertiary); vertical-align: top; color: var(--color-text-primary); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: var(--color-background-secondary); }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; }
+.badge-phy { background: #B5D4F4; color: #0C447C; }
+.badge-bio { background: #C0DD97; color: #27500A; }
+.badge-math { background: #EEEDFE; color: #3C3489; }
+.badge-che { background: #FAC775; color: #633806; }
+.badge-ict { background: #F4C0D1; color: #72243E; }
+.check-btn { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--color-border-secondary); background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+.check-btn.done { background: #1D9E75; border-color: #1D9E75; }
+.check-btn i { font-size: 13px; color: white; display: none; }
+.check-btn.done i { display: block; }
+.topics { color: var(--color-text-secondary); font-size: 12px; margin-top: 3px; line-height: 1.5; }
+.progress-bar-wrap { background: var(--color-background-secondary); border-radius: 999px; height: 6px; overflow: hidden; margin-top: 4px; }
+.progress-bar { height: 100%; background: #1D9E75; border-radius: 999px; transition: width 0.3s; }
+.col-date { width: 90px; }
+.col-sub { width: 70px; }
+.col-topic { width: auto; }
+.col-hours { width: 60px; }
+.col-done { width: 44px; text-align: center; }
+.done-label { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+</style>
+
+<div class="wrap">
+  <h2 class="sr-only" style="position:absolute;left:-9999px">Study routine progress tracker</h2>
+
+  <div class="header">
+    <div class="title">📚 Study Routine Tracker</div>
+    <div style="font-size:12px; color:var(--color-text-secondary);" id="prog-text">Loading...</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">Total Days</div><div class="stat-val" id="s-total">0</div></div>
+    <div class="stat"><div class="stat-label">Completed</div><div class="stat-val" id="s-done" style="color:#1D9E75">0</div></div>
+    <div class="stat"><div class="stat-label">Remaining</div><div class="stat-val" id="s-rem">0</div></div>
+    <div class="stat"><div class="stat-label">Total Hours</div><div class="stat-val" id="s-hours">0h</div></div>
+  </div>
+
+  <div style="margin-bottom:1.25rem;">
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--color-text-secondary);margin-bottom:4px;">
+      <span>Overall Progress</span><span id="prog-pct">0%</span>
+    </div>
+    <div class="progress-bar-wrap" style="height:8px;">
+      <div class="progress-bar" id="main-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-date">Date</th>
+          <th class="col-sub">Subject</th>
+          <th class="col-topic">Topics & Hours</th>
+          <th class="col-done">Done</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const data = [
+  { date:"May 30", day:"Fri", sub:"Phy", topics:[{t:"Dynamics (Lobdhi)",h:7.25},{t:"Newtonian Mechanics (Lobdhi)",h:7}] },
+  { date:"May 31", day:"Sat", sub:"Bio", topics:[{t:"Genetics (Shuvro)",h:4.25},{t:"Digestion & Absorption (Shuvro)",h:4},{t:"Hydra (Shuvro)",h:2}] },
+  { date:"Jun 1",  day:"Sun", sub:"Math", topics:[{t:"Trigonometry (Rakib)",h:4},{t:"Complex Numbers",h:3},{t:"Differentiation",h:5}] },
+  { date:"Jul 2",  day:"Thu", sub:"Phy", topics:[{t:"Gravity (Apurbo)",h:5},{t:"Work, Power & Energy (Lobdhi)",h:4}] },
+  { date:"Jun 3",  day:"Wed", sub:"Che", topics:[{t:"Quantitative Chemistry (Aloron)",h:7},{t:"CQ Solve (Udvash)",h:4}] },
+  { date:"Jun 4",  day:"Thu", sub:"Math", topics:[{t:"Straight Line",h:4},{t:"Circle",h:3},{t:"Matrix",h:4}] },
+  { date:"Jun 5",  day:"Fri", sub:"Bio", topics:[{t:"Blood (Shuvro)",h:4},{t:"Respiration (Shuvro)",h:3},{t:"Cell Division (Shuvro)",h:2.5}] },
+  { date:"Jun 6",  day:"Sat", sub:"Phy", topics:[{t:"Thermodynamics (Lobdhi)",h:8},{t:"Electrostatics (Lobdhi)",h:7}] },
+  { date:"Jun 7",  day:"Sun", sub:"Che", topics:[{t:"Environmental Chemistry (Aloron)",h:6},{t:"Chemical Change (Aloron)",h:6.5}] },
+  { date:"Jun 8",  day:"Mon", sub:"Math", topics:[{t:"Polynomials",h:2.5},{t:"Conics",h:8}] },
+  { date:"Jun 9",  day:"Tue", sub:"Bio", topics:[{t:"Microorganisms (RootEdu)",h:4},{t:"Tissue System (RootEdu)",h:2},{t:"Plant Physiology (RootEdu)",h:3.5}] },
+  { date:"Jun 10", day:"Wed", sub:"Phy", topics:[{t:"Current Electricity (CQ Udvash)",h:3},{t:"Modern Physics (FRB)",h:5}] },
+  { date:"Jun 11", day:"Thu", sub:"Che", topics:[{t:"Periodic Properties (Aloron)",h:8},{t:"Qualitative Chemistry (CQ Udvash)",h:4}] },
+  { date:"Jun 12", day:"Fri", sub:null, topics:[] },
+  { date:"Jun 13", day:"Sat", sub:"ICT", topics:[] },
+  { date:"Jun 14", day:"Sun", sub:null, topics:[] },
+];
+
+const badgeClass = { Phy:"badge-phy", Bio:"badge-bio", Math:"badge-math", Che:"badge-che", ICT:"badge-ict" };
+let done = JSON.parse(localStorage.getItem("study_done_v1") || "{}");
+
+function totalH(row) { return row.topics.reduce((a,t)=>a+t.h,0); }
+function save() { try { localStorage.setItem("study_done_v1", JSON.stringify(done)); } catch(e){} }
+
+function render() {
+  const tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  let totalHours = 0, doneCount = 0, totalCount = 0;
+
+  data.forEach((row, i) => {
+    const tr = document.createElement("tr");
+    const h = totalH(row);
+    totalHours += h;
+    const isDone = !!done[i];
+    if (row.sub) totalCount++;
+    if (row.sub && isDone) doneCount++;
+
+    const topicStr = row.topics.map(t=>`${t.t} <span style="color:var(--color-text-tertiary,#999)">(${t.h}h)</span>`).join(" · ");
+
+    tr.innerHTML = `
+      <td class="col-date" style="color:var(--color-text-secondary);font-size:12px;">${row.date}<br><span style="color:var(--color-text-tertiary,#aaa)">${row.day}</span></td>
+      <td class="col-sub">${row.sub ? `<span class="badge ${badgeClass[row.sub]||''}">${row.sub}</span>` : '<span style="color:var(--color-text-tertiary)">—</span>'}</td>
+      <td class="col-topic">
+        ${row.topics.length ? `<div>${topicStr}</div>` : '<span style="color:var(--color-text-tertiary)">Free / TBD</span>'}
+        ${h>0 ? `<div class="topics">Total: ${h}h</div>` : ""}
+      </td>
+      <td class="col-done" style="text-align:center;">
+        ${row.sub ? `
+          <button class="check-btn ${isDone?'done':''}" onclick="toggle(${i})" aria-label="Mark done">
+            <i class="ti ti-check"></i>
+          </button>
+          <div class="done-label">${isDone?'Done':''}</div>
+        ` : ''}
+      </td>`;
+    tbody.appendChild(tr);
+  });
+
+  const pct = totalCount > 0 ? Math.round(doneCount/totalCount*100) : 0;
+  document.getElementById("s-total").textContent = totalCount;
+  document.getElementById("s-done").textContent = doneCount;
+  document.getElementById("s-rem").textContent = totalCount - doneCount;
+  document.getElementById("s-hours").textContent = totalHours + "h";
+  document.getElementById("main-bar").style.width = pct + "%";
+  document.getElementById("prog-pct").textContent = pct + "%";
+  document.getElementById("prog-text").textContent = `${doneCount} of ${totalCount} days done`;
+}
+
+function toggle(i) {
+  done[i] = !done[i];
+  save();
+  render();
+}
+
+render();
+</script>
